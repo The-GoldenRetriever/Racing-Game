@@ -1,0 +1,17 @@
+// Scoring, unlocks and saving. jsc js/tracks.js js/track.js js/physics.js js/progress.js test/progress.js
+let bad=0; const ok=(c,m)=>{print((c?'ok    ':'FAIL  ')+m); if(!c) bad++;};
+const mem=init=>{const m=Object.assign({},init);return {m,get:k=>k in m?JSON.parse(m[k]):null,set:(k,v)=>{m[k]=JSON.stringify(v);},del:k=>{delete m[k];}};};
+const field=()=>[0,1,3,4,5,2,6,7,8,9,10,11].map(ri=>({ri,body:'skiff',sk:0,me:ri===2}));
+{ const s=mem({racer:'4',level:'2',best:'111.5'}),p=Progress.create(s); ok(p.d.racer===4&&p.d.level===2,'old saves carry over'); }
+{ const s=mem({save:JSON.stringify({v:1,pearls:50,owned:['skiff','tub'],trophies:[1,2,3],rec:{harbor:{race:110,lap:35,tt:101,medal:3}}})}),p=Progress.create(s); ok(p.d.rec.harbor.tt===0&&p.d.rec.harbor.medal===3&&p.d.pearls===50&&p.d.trophies[2]===3&&s.get('rec.old').harbor.tt===101,'times from the old tracks are set aside, medals and pearls stay'); p.trial('harbor',115,38); ok(Progress.create(s).d.rec.harbor.tt===115,'new times are kept'); }
+{ const s=mem(),p=Progress.create(s); let q=p.race('marsh',1,110,35,12); ok(q.earned===27&&q.newRace&&q.newLap&&p.d.pearls===27,'win pays 15 plus pearls picked up'); q=p.race('marsh',12,120,36,0); ok(q.earned===1&&!q.newRace&&!q.newLap&&p.d.rec.marsh.race===110,'slower race keeps the record');
+  ok(!p.buy('tub')&&p.d.owned.length===1,'cannot buy without enough pearls'); p.d.pearls=100; ok(p.buy('tub')&&p.d.pearls===20&&p.d.body==='tub'&&!p.buy('tub'),'buying costs the price once');
+  const r=Progress.create(s); ok(r.d.owned.join()==='skiff,tub'&&r.d.body==='tub'&&r.d.pearls===20&&r.d.rec.marsh.lap===35,'progress survives a reload'); }
+{ const s=mem(),p=Progress.create(s),c=p.cupStart(field(),1),me=()=>p.d.cup.field.find(e=>e.me),order=place=>{const o=p.d.cup.field.filter(e=>!e.me);o.splice(place-1,0,me());return o;};
+  p.cupRace(order(1)); p.cupRace(order(2)); ok(me().pts===27&&p.d.cup.race===2,'cup points add up'); const r=Progress.create(s); ok(r.d.cup&&r.d.cup.race===2&&r.d.cup.field.find(e=>e.me).pts===27,'cup in progress survives a reload');
+  p.cupRace(order(1)); p.cupRace(order(1)); const e=p.cupEnd(); ok(e.place===1&&e.trophy===3&&p.d.trophies[1]===3&&p.d.pearls===40&&!p.d.cup,'winning the cup gives gold and 40 pearls');
+  p.cupStart(field(),1); for(let i=0;i<4;i++) p.cupRace(order(12)); const l=p.cupEnd(); ok(l.trophy===0&&p.d.trophies[1]===3,'a bad cup never removes a trophy'); }
+{ const s=mem(),p=Progress.create(s); let q=p.trial('kiln',135,42); ok(q.medal===1&&q.bonus===20&&q.record,'bronze time'); q=p.trial('kiln',118,38); ok(q.medal===3&&q.bonus===40&&p.d.pearls===60,'going from bronze to gold pays two steps'); q=p.trial('kiln',119,39); ok(!q.record&&!q.bonus&&p.d.rec.kiln.medal===3,'slower run changes nothing');
+  p.setGhost('kiln',{t:116,racer:2,body:'tub',p:Array(80).fill(1)}); ok(p.ghost('kiln').t===116&&!p.ghost('harbor'),'ghosts are kept per track'); p.reset(); ok(!Object.keys(s.m).length,'erase clears everything'); }
+for (const junk of ['5','"x"','[]','{"v":1,"pearls":"lots","owned":7,"racer":99,"trophies":null,"rec":[1],"cup":{"field":[1,2]},"vol":3}','{"v":1,"pearls":-4,"body":"dart"}']) { let e=''; try { const p=Progress.create(mem({save:junk})); if(!(p.d.pearls>=0)||p.d.body!=='skiff'||p.d.cup||!Phys.RACERS[p.d.racer]) e='bad state'; } catch(x) { e=''+x; } ok(!e,'damaged save is safe '+junk.slice(0,24)+' '+e); }
+print(bad?bad+' FAILED':'PROGRESS PASSED');

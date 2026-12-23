@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tidebreak GP</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="lines"></canvas>
+
+<div id="hud" hidden>
+  <div id="lapbox"><span class="k">Lap</span> <b id="lap">1/3</b><div id="time">0:00.00</div><div id="split"></div><div id="target"></div></div>
+  <ol id="order"></ol>
+  <canvas id="map" width="360" height="360"></canvas>
+  <div id="place"><b id="pnum">1</b><sup id="psuf">st</sup></div>
+  <div id="speed"><b id="kmh">0</b> km/h<div id="meter"><i></i><i></i><i></i></div></div>
+  <div id="pearls"><i></i><b id="pcount">0</b></div>
+  <div id="slot"><canvas id="icon" width="120" height="120"></canvas><b id="icount"></b><span id="iname"></span></div>
+  <div id="slot2"><canvas id="icon2" width="120" height="120"></canvas><b id="icount2"></b></div>
+  <div id="warn">Gull behind you</div>
+  <div id="hint" role="status"></div>
+</div>
+<div id="big" aria-live="assertive"></div>
+<div id="fade"></div>
+
+<button id="intro" hidden><b id="iname2"></b><span id="iblurb"></span><small>Press Space to skip</small></button>
+
+<main id="menu">
+  <div id="bar"><button id="back1" class="quiet" hidden>Back</button><div id="cups" aria-label="Cup trophies"></div><div id="wallet" aria-label="Pearls"><i></i><b id="purse">0</b></div></div>
+
+  <section class="scr" id="s-home">
+    <h1>Tidebreak GP</h1>
+    <nav>
+      <button class="big" data-go="cup">Tidebreak Cup<span>Four tracks, one trophy</span></button>
+      <button class="big" data-go="race">Single race<span>Pick a track and go</span></button>
+      <button class="big" data-go="online">Play online<span>Up to 12 players, one room code</span></button>
+      <button class="big" data-go="trial">Time trial<span>Medals and your ghost</span></button>
+      <button data-go="garage">Garage</button><button data-go="settings">Settings</button><button data-go="controls">Controls and items</button>
+    </nav>
+  </section>
+
+  <section class="scr" id="s-setup" hidden>
+    <h2 id="stitle"></h2><p id="sblurb"></p>
+    <div id="tracks"></div>
+    <div id="diff" role="group" aria-label="CPU difficulty"></div>
+    <p id="sinfo"></p>
+    <div class="line"><button id="go" class="main">Start</button><button id="fresh" class="quiet" hidden>New cup</button><button data-go="garage" class="quiet"><span id="who"></span>: change</button></div>
+  </section>
+
+  <section class="scr" id="s-online" hidden>
+    <h2>Play online</h2><p>One of you creates a room and shares its code. Up to 12 can race.</p>
+    <label>Your name<input id="oname" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Player"></label>
+    <label>Room code<input id="ocode" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 letters"></label>
+    <div class="line"><button id="ojoin" class="main">Join room</button><button id="ohost">Create a room</button></div>
+    <p id="omsg" role="status"></p>
+    <p class="fine">Players connect directly to the host, so the host and each player can see each other’s IP address. Only race with people you trust with that.</p>
+  </section>
+
+  <section class="scr" id="s-room" hidden>
+    <h2>Room <span id="rcode"></span></h2>
+    <div class="line"><button id="rcopy" class="quiet"></button><button data-go="garage" class="quiet"><span id="rwho"></span>: change</button></div>
+    <ol id="rplayers"></ol>
+    <div id="rtracks"></div>
+    <div class="line" id="rset"></div>
+    <p id="rinfo" role="status"></p>
+    <div class="line"><button id="rgo" class="main">Start race</button></div>
+  </section>
+
+  <section class="scr" id="s-garage" hidden>
+    <h2>Garage</h2>
+    <h3>Racer</h3><div id="pick"></div>
+    <h3>Kart</h3><div id="bodies"></div>
+    <div id="card"><h2 id="rname"></h2><p id="rblurb"></p><dl id="stats"></dl><button id="buy" class="main" hidden></button></div>
+  </section>
+
+  <section class="scr" id="s-settings" hidden>
+    <h2>Settings</h2>
+    <label>Music<input id="vmus" type="range" min="0" max="100" step="5"></label>
+    <label>Effects<input id="vfx" type="range" min="0" max="100" step="5"></label>
+    <button id="full">Full screen</button><button id="reset" class="quiet">Erase all progress</button>
+  </section>
+
+  <section class="scr" id="s-controls" hidden>
+    <h2>Controls and items</h2>
+    <table>
+      <tr><td>W / ↑</td><td>Accelerate</td></tr>
+      <tr><td>S / ↓</td><td>Brake, reverse</td></tr>
+      <tr><td>A D / ← →</td><td>Steer</td></tr>
+      <tr><td>Space or Shift</td><td><b>Hold while steering</b>: drift, release for a boost<br><b>Hold going straight</b>: charge a jump, steer as you release to lean it. Charging slows you down, so jump to reach something, not for speed<br><b>Tap at a ramp’s lip or just after</b>: trick, boosts on landing</td></tr>
+      <tr><td>E or F</td><td>Use item</td></tr>
+      <tr><td>Q</td><td>Use it the other way: stones and gulls go backwards, kelp is lobbed forwards</td></tr>
+      <tr><td>Items</td><td>You can hold two. The second moves up when the first is used. A stacked gold float fills both</td></tr>
+      <tr><td>Gliders</td><td>Blue ramps open a glider. Steer in the air, hold Space to dive, hold S to stay up longer</td></tr>
+      <tr><td>Offroad</td><td>Sand is very slow. Only a Tailwind or a boost panel carries you through, so save one for the signposted short cuts</td></tr>
+      <tr><td>Rails</td><td>Drive through the ring or jump on. Sparks build as you grind: tap to cash them in, or tap while steering to leap off</td></tr>
+      <tr><td>Walls</td><td>Jump into the wall, steer into it to climb. Sparks build fastest here: tap to leap off with the boost</td></tr>
+      <tr><td>C · R · M · P</td><td>Look back · reset to track · mute · pause</td></tr>
+      <tr><td>Gamepad</td><td>Stick, A or right trigger, B or left trigger, bumpers to drift, X item, Y item the other way</td></tr>
+      <tr><td>Pearls</td><td>Each one adds a little top speed, up to ten. Getting hit costs three. They buy karts in the garage</td></tr>
+    </table>
+    <div id="guide"></div>
+  </section>
+</main>
+
+<section id="results" hidden><h2 id="rtitle"></h2><table id="rtable"></table><ul id="rnotes"></ul><div><button id="again" class="main">Race again</button><button id="back" class="quiet">Menu</button></div></section>
+<section id="pause" hidden><h2 id="ptitle">Paused</h2><div><button id="resume" class="main">Resume</button><button id="restart">Restart</button><button id="quit" class="quiet">Quit to menu</button></div></section>
+<div id="load" hidden>Loading track</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/track.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/items.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/net.js"></script>
+<script src="js/replica.js"></script>
+<script src="js/world.js"></script>
+<script src="js/karts.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/itemfx.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+<script src="test/play.js"></script>
+</body>
+</html>

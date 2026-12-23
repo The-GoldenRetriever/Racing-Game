@@ -1,0 +1,7 @@
+// Prints each track's shape and checks it: jsc js/tracks.js js/track.js test/layout.js
+let bad=0; for (const d of TrackDefs) { const T=Track.get(d.id); let near=1e9,at='',minR=1e9,gr=0;
+  for (let i=0;i<T.N;i++){ minR=Math.min(minR,1/Math.abs(T.k[i]||1e-9)); gr=Math.max(gr,Math.abs(T.y[(i+3)%T.N]-T.y[i])/(3*T.ds)); for (let j=i+45;j<T.N;j++) if (T.N-(j-i)>45){ const q=Math.hypot(T.x[i]-T.x[j],T.z[i]-T.z[j]); if(q<near){near=q;at=(i*T.ds).toFixed(0)+'/'+(j*T.ds).toFixed(0);} } }
+  const sum=d.segs.reduce((a,g)=>a+(g.deg||0),0), short=T.segs.filter(g=>g.length<20).map(g=>g.id+':'+g.length.toFixed(0)), fail=near<36||minR<26||sum!==360||short.length||T.byId.grid.length<58||gr>.16; if(fail) bad++;
+  print((fail?'FAIL ':'ok   ')+d.id+' L='+T.L.toFixed(0)+' turn='+sum+' near='+near.toFixed(0)+' @'+at+' minR='+minR.toFixed(0)+' grade='+gr.toFixed(2)+' solved '+T.segs.filter(g=>g.solve).map(g=>g.id+':'+g.length.toFixed(0))+' '+short);
+  if (typeof PLOT!=='undefined'||fail) { let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(let i=0;i<T.N;i++){x0=Math.min(x0,T.x[i]);x1=Math.max(x1,T.x[i]);z0=Math.min(z0,T.z[i]);z1=Math.max(z1,T.z[i]);} const W=76,H=Math.max(4,Math.round(W*(z1-z0)/(x1-x0)/2)),g=Array.from({length:H+1},()=>Array(W+1).fill(' ')); T.segs.forEach((q,n)=>{ for(let s=q.s0;s<q.s1;s+=2){ const p=T.pos(s,0); g[Math.round((p.z-z0)/(z1-z0)*H)][Math.round((p.x-x0)/(x1-x0)*W)]=String.fromCharCode(65+n);} }); print(g.map(r=>r.join('')).join('\n')); } }
+print(bad?bad+' FAILED':'LAYOUTS OK');
