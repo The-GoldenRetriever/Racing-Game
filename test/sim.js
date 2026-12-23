@@ -28,7 +28,7 @@ let nextSlot = 0;
 const put = (s,d,v) => { const k=P.makeKart(P.RACERS[2],0), p=T.pos(s,d); k.x=p.x;k.y=p.y;k.z=p.z;k.dir=T.headAt(s);k.loc=T.locate(k.x,k.z);k.speed=v;k.dist=k.loc.s; k.slot=nextSlot++; return k; };
 const run = (k,f,sec,stop) => { let t=0; while(t<sec){ P.stepKart(k,Object.assign({steer:0,gas:1,brake:0,drift:false},f(t,k)),DT); t+=DT; if(stop&&stop(k))break; } return t; };
 // Steers towards track offset d; while drifting it modulates the drift instead.
-const aim = (k,d) => { const p=T.pos(k.loc.s+16,d), e=KU.wrapA(Math.atan2(p.z-k.z,p.x-k.x)-k.dir); return k.driftDir ? KU.clamp((e*3.4*k.driftDir-P.TUNE.driftBase)/P.TUNE.driftVar,-1,1)*k.driftDir : KU.clamp(e*4,-1,1); };
+const aim = (k,d) => { const p=T.pos(k.loc.s+16,d), e=KU.wrapA(Math.atan2(p.z-k.z,p.x-k.x)-k.dir); return k.driftDir ? P.driftWheel(e*3.4*k.driftDir)*k.driftDir : KU.clamp(e*4,-1,1); };
 let k = put(5,0,0); let t = run(k,()=>({}),6,k=>k.speed>27); ok(t<4, '0 to 27 m/s in '+t.toFixed(2)+' s'); 
 k = put(5,0,31); run(k,()=>({}),1); print('      cruise '+k.speed.toFixed(1)+' m/s');
 k = put(T.at('turn1',0),0,31); t=run(k,(t,k)=>({drift:t>0.05,steer:k.driftDir?aim(k,2):0.8}),3.2,k=>k.tier>=2||!k.driftDir&&k.stats.drift); ok(k.tier===2,'drift through turn 1 reaches tier 2 in '+t.toFixed(2)+' s, d='+k.loc.d.toFixed(1)); 

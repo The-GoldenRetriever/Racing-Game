@@ -8,7 +8,7 @@
     pearl: 0.004,                             // top speed gained per pearl, up to ten
     offroad: 0.36, torpV: 48,
     steerSlow: 2.1, steerFast: 0.82,          // rad/s of turn at a crawl / at top speed
-    driftBase: 0.52, driftVar: 0.46,          // neutral drift turn rate, and how much steering changes it
+    driftBase: 0.36, driftIn: 0.48, driftOut: 0.32,   // rad/s of turn in a drift with the wheel straight, what steering in adds, what steering out takes away
     driftMin: 13, driftAngle: 0.24, driftSlide: 0.05, driftSteer: 9,   // speed needed, how far the kart turns in, sideways slide, how quickly it answers the wheel
     tiers: [0.75, 1.75, 3.1], tierBoost: [0.7, 1.3, 2.1],
     boostMul: 1.29, boostAccel: 62,
@@ -49,6 +49,9 @@
     { id: 'dart',   name: 'Dart',     price: 400, blurb: 'Fastest, if you can hold it', sp: 1.022, ac: .92, hn: .97, wt: .95 },
   ];
   const combine = (r, id) => { const b = BODIES.find(q => q.id === id) || BODIES[0]; return Object.assign({}, r, { body: b.id, sp: r.sp * b.sp, ac: r.ac * b.ac, hn: r.hn * b.hn, wt: r.wt * b.wt }); };
+
+  // How far to steer into (+) or out of (-) a drift to turn at this rate.
+  const driftWheel = rate => { const e = rate - TUNE.driftBase; return clamp(e / (e > 0 ? TUNE.driftIn : TUNE.driftOut), -1, 1); };
 
   function makeKart(racer, slot) {
     // Two-wide staggered grid behind the line. Twelve karts must fit the shortest grid straight (60 m).
@@ -266,7 +269,7 @@
       const v = Math.abs(k.speed), sf = clamp(v / 7, 0, 1);
       if (k.driftDir) {
         const into = clamp(k.steer * k.driftDir, -1, 1);
-        k.dir += k.driftDir * (TUNE.driftBase + TUNE.driftVar * into) * k.racer.hn * dt * (k.state === 'AIR' ? 0.55 : 1);
+        k.dir += k.driftDir * (TUNE.driftBase + (into > 0 ? TUNE.driftIn : TUNE.driftOut) * into) * k.racer.hn * dt * (k.state === 'AIR' ? 0.55 : 1);
       } else {
         const rate = lerp(TUNE.steerSlow, TUNE.steerFast, clamp(v / TUNE.vmax, 0, 1)) * k.racer.hn;
         k.dir += k.steer * rate * sf * Math.sign(k.speed || 1) * dt * (k.glide ? TUNE.glideTurn : k.state === 'AIR' && !k.hop ? 0.6 : k.jumpCharge > TUNE.chargeLock ? TUNE.chargeSteer : 1);
@@ -364,5 +367,5 @@
     }
   }
 
-  G.Phys = { TUNE, RACERS, BODIES, combine, makeKart, stepKart, interact, boost };
+  G.Phys = { TUNE, RACERS, BODIES, combine, driftWheel, makeKart, stepKart, interact, boost };
 })(typeof window !== 'undefined' ? window : globalThis);

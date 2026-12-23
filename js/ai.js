@@ -114,7 +114,7 @@
     }
     if (k.driftDir) {
       const rate = diff * 3.4 * k.driftDir;
-      out.steer = clamp((rate - P.TUNE.driftBase) / P.TUNE.driftVar, -1, 1) * k.driftDir;
+      out.steer = P.driftWheel(rate) * k.driftDir;
       const done = Math.abs(kNear) < 1 / 80 && Math.abs(kFar) < 1 / 70;
       ai.hold = !(diff * k.driftDir < -0.1 || done || (toGap < 30));
     } else {
