@@ -104,6 +104,7 @@
       for (const e of items.ents) if (e.type === 'kelp') { const a = ahead(s, e.s); if (a > 1 && a < 14 + 14 * ai.skill && Math.abs(e.d - d) < 2.4) d = e.d + (d >= e.d ? 2.8 : -2.8); }
     }
     if (!wallWant && k.sureT < 0.8) for (const q of T.sand) { const a = ahead(s, q.s - q.ls); if ((a < 34 || a > T.L - q.ls * 2) && Math.abs(d - q.d) < q.ld + 1) d = q.d + (q.d < 0 ? 1 : -1) * (q.ld + 1.4); }
+    if (!wallWant) for (const r of T.rails) for (const q of r.low) { const a = ahead(s, q.s); if (a < 24 && Math.abs(d - q.d) < 2) d = q.d - Math.sign(q.d) * 2.2; }      // keep clear of low rails
     if (!wallWant) d = clamp(d, -half + 1.6, half - 1.6);
 
     const p = T.pos(s + look, d), diff = wrapA(Math.atan2(p.z - k.z, p.x - k.x) - k.dir);

@@ -106,7 +106,7 @@
     drift: [() => me.loc.s > T.segs[0].length * .45 && me.loc.s < T.segs[0].length * .98, 'Hold Space while steering to drift. Steer in to tighten it, out to go wide, and release when the sparks change colour'],
     wall: [() => T.walls.some(q => me.loc.s > q.s0 - 45 && me.loc.s < q.s0 + 5), 'Hold Space until the meter turns green, then release while steering into the tall wall to ride it'],
     rail: [() => T.rails.some(r => me.loc.s > r.s0 - 60 && me.loc.s < r.s0), 'Drive through the orange ring to grind. Tap Space at the end to cash in the sparks'],
-    glide: [() => me.glide || (me.loc.s > T.gap.s0 - 60 && me.loc.s < T.gap.s0), 'Steer while you glide. Hold Space to dive, or S to stay up longer'],
+    glide: [() => me.glide || (me.loc.s > T.gap.s0 - 60 && me.loc.s < T.gap.s0), 'Steer while you glide. Hold S to pull up a little and float, or Space to dive'],
     cut: [() => T.cuts.some(c => me.loc.s > c.sa - 60 && me.loc.s < c.sa), 'Short cut on the side: you need a Tailwind to get through the sand'],
     two: [() => me.item && me.item2, 'You can hold two items. The second moves up when you use the first'],
     trick: [() => me.loc.s > T.gap.s0 - 48 && me.loc.s < T.gap.s0 - 8, 'Tap Space at the lip of the ramp to trick, and land with a boost'],

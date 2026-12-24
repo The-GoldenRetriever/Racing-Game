@@ -146,7 +146,7 @@
     mat.makeBasis(vF, vU, vR); m.root.quaternion.setFromRotationMatrix(mat); m.root.position.set(x, y, z);
 
     const spin = k.spin > 0 ? (1 - Math.pow(k.spin, 1.6)) * TAU : 0;
-    const whirl = k.spinT > 0 ? (1 - Math.pow(k.spinT / k.spinMax, 2)) * TAU * Math.round(k.spinMax * 1.8) : 0; m.body.rotation.y = -k.slip - spin - whirl; m.roll += ((k.driftDir ? -k.driftDir * .1 : k.steer * (k.glide ? .38 : .07)) - m.roll) * Math.min(1, 9 * dt); m.body.rotation.x = m.roll; m.body.rotation.z = k.state === 'RAIL' ? .06 : 0;
+    const whirl = k.spinT > 0 ? (1 - Math.pow(k.spinT / k.spinMax, 2)) * TAU * Math.round(k.spinMax * 1.8) : 0; m.body.rotation.y = -k.slip - spin - whirl; m.roll += ((k.driftDir ? -k.driftDir * .1 : k.steer * (k.glide ? .38 : .07)) - m.roll) * Math.min(1, 9 * dt); m.body.rotation.x = m.roll; m.body.rotation.z = k.state === 'RAIL' ? .06 : m.nose = (m.nose || 0) + ((k.glide ? Math.max(-.3, Math.min(.2, k.vy * .045)) : 0) - (m.nose || 0)) * Math.min(1, 7 * dt);
     m.fly += ((k.glide ? 1 : 0) - m.fly) * Math.min(1, (k.glide ? 9 : 14) * dt); m.sail.visible = m.fly > .04; if (m.sail.visible) { m.sail.scale.set(.5 + m.fly * .5, .3 + m.fly * .7, m.fly); m.sail.rotation.z = k.vy < -5 ? -.22 : 0; }
     const crouch = k.jumpCharge > 0 ? k.jumpCharge * .2 : 0; m.sq += (crouch - m.sq) * Math.min(1, 16 * dt); m.body.scale.set(1 + m.sq * .4, 1 - m.sq, 1 + m.sq * .4);
     m.body.position.y = k.state === 'GROUND' ? Math.sin(t * 43 + k.slot) * .008 * Math.min(1, k.speed / 10) + (k.offroad ? Math.sin(t * 31 + k.slot) * .05 * Math.min(1, k.speed / 10) : 0) : 0;

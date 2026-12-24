@@ -21,6 +21,9 @@
     railMul: 1.13, wallMul: 1.07, wallHold: 1.7, wallMinSpeed: 13,
     glideLift: 7.6, glideG: 11, glideSink: 3.2, glideDive: 9.5, glideFloat: 2, glideTire: 3, glideTurn: 1.15,    // opening kick, pull, how fast you come down, and when (s) the wind starts to give out
     glideV: 1.05, diveV: 1.17, floatV: 0.86,
+    climbV: 2, climbTime: 0.5,               // pulling up in a glider: how fast it rises, and for how long (s) per flight before it only floats
+    railReach: 1.95, railAbove: 1.1, railBelow: 1, railEntry: 9,   // how near (m) a rail catches you: sideways, from above, from below, and along its start when you drive on
+    railTall: 1.8, railThick: 0.95,           // a rail or post is solid to a kart this tall (m), this close to its middle
     draftTime: 1.2, radius: 1.05,
   };
 
@@ -62,7 +65,7 @@
       driftDir: 0, charge: 0, tier: 0, jumpCharge: -1, held: false, hop: false, air: 0,
       trick: false, spin: 0, boostT: 0, boostKind: '', px: 0, pz: 0,
       rail: null, railQ: 0, railUp: 0, railVy: 0, railCool: 0, wall: null, wallH: 0, wallT: 0, wallCool: 0, wallV: 0,
-      canTrick: false, trickBuf: 0, jumpPay: 0, pearls: 0, pearlSum: 0, draft: 0, offroad: false, spinT: 0, spinMax: 1.1, grace: 0, bubbleT: 0, torpT: 0, tailT: 0, sureT: 0, glide: false, item: null, itemN: 0, itemRoll: 0, itemAge: 0, item2: null, item2N: 0, roll2: 0, useHeld: false, dist: -back, lap: 0, finished: 0, respawnT: 0, stall: 0, vmul: 1, ev: [], stats: {},
+      canTrick: false, trickBuf: 0, jumpPay: 0, pearls: 0, pearlSum: 0, draft: 0, offroad: false, spinT: 0, spinMax: 1.1, grace: 0, lift: 0, railOff: null, bubbleT: 0, torpT: 0, tailT: 0, sureT: 0, glide: false, item: null, itemN: 0, itemRoll: 0, itemAge: 0, item2: null, item2N: 0, roll2: 0, useHeld: false, dist: -back, lap: 0, finished: 0, respawnT: 0, stall: 0, vmul: 1, ev: [], stats: {},
     };
     k.loc = T.locate(k.x, k.z);
     return k;
@@ -120,18 +123,19 @@
   }
 
   function tryRail(k, grounded) {
-    if (k.railCool > 0 || k.speed < 9 || k.loc.cut) return false;
+    if (k.railCool > 0 || k.speed < 7 || k.loc.cut) return false;
     for (const r of T.rails) {
       let a = k.loc.s - r.s0; if (a < -T.L / 2) a += T.L; if (a > T.L / 2) a -= T.L;
       let span = r.s1 - r.s0; if (span < 0) span += T.L;
       if (a < -4 || a > span + 2) continue;
-      const lim = grounded ? 6 : r.len - 3; let bq = -1, bd = 1.45 * 1.45;
+      const lim = grounded ? TUNE.railEntry : r.len - 3; let bq = -1, bd = TUNE.railReach ** 2;
       for (let i = 0; i <= lim; i++) { const p = r.pts[i], q = (p.x - k.x) ** 2 + (p.z - k.z) ** 2; if (q < bd) { bd = q; bq = i; } }
       if (bq < 0) continue;
       const p = r.at(bq), dy = k.y - p.y;
-      if (!grounded && (dy < -0.7 || dy > 0.7 || k.vy > 1.5)) continue;
-      if (Math.cos(wrapA(p.h - k.dir)) < 0.45) continue;
+      if (!grounded && (dy < -TUNE.railBelow || dy > TUNE.railAbove || k.vy > 3)) continue;
+      if (Math.cos(wrapA(p.h - k.dir)) < (grounded ? 0.5 : 0.35)) continue;
       if (k.driftDir) endDrift(k, true);
+      k.railOff = { x: k.x - p.x, y: Math.max(0, dy - 0.14), z: k.z - p.z };      // slide onto it, not jump
       k.state = 'RAIL'; k.rail = r; k.railQ = bq; k.railUp = 0; k.railVy = 0; k.hop = false; k.glide = false; k.jumpCharge = -1;
       payLanding(k); k.charge = 0; k.tier = 0;
       emit(k, 'rail');
@@ -150,7 +154,7 @@
       k.railVy -= TUNE.g * dt; k.railUp += k.railVy * dt;
       if (k.railUp <= 0) { k.railUp = 0; k.railVy = 0; payLanding(k); emit(k, 'clank'); }
     } else buildSparks(k, dt, TUNE.railCharge);
-    k.x = p.x; k.z = p.z; k.y = p.y + 0.14 + k.railUp;
+    const o = k.railOff, f = Math.exp(-13 * dt); o.x *= f; o.y *= f; o.z *= f; k.x = p.x + o.x; k.z = p.z + o.z; k.y = p.y + 0.14 + o.y + k.railUp;
     if (press && k.railUp === 0) {
       if (Math.abs(inp.steer) > 0.35) {          // leap off to the side
         k.dir = p.h + Math.sign(inp.steer) * 0.34; k.state = 'AIR'; k.rail = null; k.railCool = 0.55;
@@ -161,6 +165,31 @@
     if (k.railQ >= r.len) {
       k.rail = null; k.railCool = 0.5;          // tap in the air to cash in the sparks
       launch(k, Math.max(2.5, p.slope * k.speed + 5), 'jump');
+    }
+  }
+
+  // Rails and their posts are solid. You pass under a high one, and slip past where one meets the barrier rather than get stuck.
+  function railBlock(k) {
+    if (k.railCool > 0 || k.loc.cut) return;
+    for (const r of T.rails) {
+      let a = k.loc.s - r.s0; if (a < -T.L / 2) a += T.L; if (a > T.L / 2) a -= T.L; let span = r.s1 - r.s0; if (span < 0) span += T.L; if (a < -3 || a > span + 3) continue;
+      let bx = 0, bz = 0, bd = TUNE.railThick ** 2;
+      for (let i = 0; i < r.len; i++) {
+        const p = r.pts[i], n = r.pts[i + 1], ex = n.x - p.x, ez = n.z - p.z; if (Math.abs(p.x - k.x) > 3 || Math.abs(p.z - k.z) > 3) continue;
+        const t = clamp(((k.x - p.x) * ex + (k.z - p.z) * ez) / (ex * ex + ez * ez || 1), 0, 1), x = p.x + ex * t, z = p.z + ez * t, up = lerp(p.y, n.y, t) - k.y, q = (k.x - x) ** 2 + (k.z - z) ** 2;
+        if (up > 0.35 && up < TUNE.railTall && q < bd) { bd = q; bx = x; bz = z; }
+      }
+      for (const p of r.posts) { const q = (k.x - p.x) ** 2 + (k.z - p.z) ** 2; if (q < bd && p.y > k.y + 0.35) { bd = q; bx = p.x; bz = p.z; } }
+      if (bd >= TUNE.railThick ** 2) continue;
+      const m = Math.sqrt(bd), c = Math.cos(k.dir), s = Math.sin(k.dir), nx = m > .01 ? (k.x - bx) / m : -s, nz = m > .01 ? (k.z - bz) / m : c, x = bx + nx * TUNE.railThick, z = bz + nz * TUNE.railThick, l = T.locate(x, z, k.loc.i);
+      if (Math.abs(l.d) > T.lim(l) - 0.95 && !T.open(l)) continue;
+      const into = -(c * nx + s * nz) * Math.sign(k.speed || 1); k.x = x; k.z = z; k.loc = l;
+      if (into > 0) {
+        const f = Math.cos(k.dir - l.h) > 0 ? .7 : -.7, e = (c + f * Math.cos(l.h)) * -nz + (s + f * Math.sin(l.h)) * nx > 0 ? 1 : -1;      // which way along it: where you were going, but rather down the road
+        if (into > 0.12) { emit(k, 'bump'); k.px += nx * into * 7; k.pz += nz * into * 7; }
+        k.speed *= 1 - 0.5 * into; if (into > 0.45) endDrift(k, false);
+        if (k.speed > 0) k.dir = Math.atan2(nz, nx) + e * (Math.PI / 2 - 0.03);
+      }
     }
   }
 
@@ -315,10 +344,10 @@
       if (k.state === 'GROUND' || k.state === 'AIR') {
         const gy = T.floor(k.loc); k.offroad = T.sandy(k.loc);
         if (k.state === 'GROUND') {
-          if (gy == null || gy < k.y - 0.45) { const vy = clamp(k.climb || 0, -4, 8), buf = k.trickBuf > 0, fly = gy != null && gy > k.y - 0.45 ? false : !k.loc.cut && T.ramps.some(r => r.glide && Math.abs(k.loc.s - r.s1) < 3.5 && Math.abs(k.loc.d - r.d) < r.hw + .8); launch(k, vy, 'jump'); k.trickBuf = 0; if (fly) { k.glide = true; k.vy = Math.max(vy, TUNE.glideLift); emit(k, 'glide'); } if (buf) doTrick(k); }
+          if (gy == null || gy < k.y - 0.45) { const vy = clamp(k.climb || 0, -4, 8), buf = k.trickBuf > 0, fly = gy != null && gy > k.y - 0.45 ? false : !k.loc.cut && T.ramps.some(r => r.glide && Math.abs(k.loc.s - r.s1) < 3.5 && Math.abs(k.loc.d - r.d) < r.hw + .8); launch(k, vy, 'jump'); k.trickBuf = 0; if (fly) { k.glide = true; k.vy = Math.max(vy, TUNE.glideLift); k.lift = TUNE.climbTime; emit(k, 'glide'); } if (buf) doTrick(k); }
           else { k.climb = lerp(k.climb || 0, (gy - k.y) / dt, 0.25); k.y = gy; if (k.railCool <= 0) tryRail(k, true); }
         } else {
-          if (k.glide) { const to = -(inp.brake ? TUNE.glideFloat : inp.drift ? TUNE.glideDive : TUNE.glideSink) - Math.max(0, k.air - TUNE.glideTire) * 1.6; k.vy = k.vy > to ? Math.max(to, k.vy - (inp.drift ? 26 : TUNE.glideG) * dt) : Math.min(to, k.vy + 14 * dt); } else k.vy -= TUNE.g * dt;
+          if (k.glide) { const up = inp.brake && k.lift > 0; if (up && k.vy <= TUNE.climbV + 0.01) k.lift -= dt; const to = up ? TUNE.climbV : -(inp.brake ? TUNE.glideFloat : inp.drift ? TUNE.glideDive : TUNE.glideSink) - Math.max(0, k.air - TUNE.glideTire) * 1.6; k.vy = k.vy > to ? Math.max(to, k.vy - (inp.drift ? 26 : TUNE.glideG) * dt) : Math.min(to, k.vy + 14 * dt); } else k.vy -= TUNE.g * dt;
           k.y += k.vy * dt;
           if (!tryRail(k, false) && gy != null && k.y <= gy && k.y > gy - 2.2 && k.vy <= 3) {
             const hard = k.vy < -5; k.y = gy; k.vy = 0; k.climb = 0; k.state = 'GROUND'; k.hop = false; if (k.glide) { k.glide = false; k.held = !!inp.drift; }
@@ -326,6 +355,7 @@
             emit(k, hard ? 'land' : 'touch');
           } else if (k.state === 'AIR' && k.y < (k.loc.cut ? base : T.valAt(T.y, k.loc.s)) - 4.5) { respawn(k); return; }
         }
+        if (k.state !== 'RAIL') railBlock(k);
         if (k.state === 'GROUND' && k.loc.cut) { for (const p of k.loc.cut.pads) if (Math.abs(k.loc.u - p.u) < p.len / 2 && Math.abs(k.loc.d - p.d) < p.hw + 0.5 && k.sureT < 0.9) boost(k, 1.15, 'pad'); }
         else if (k.state === 'GROUND') for (const p of T.pads) if (Math.abs(k.loc.s - p.s) < p.len / 2 && Math.abs(k.loc.d - p.d) < p.hw + 0.5 && k.sureT < 0.9) boost(k, 1.15, 'pad');
       }

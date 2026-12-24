@@ -252,7 +252,7 @@
     for (const r of T.rails) {
       const curve = new TH.CatmullRomCurve3(r.pts.filter((p, i) => i % 3 === 0 || i === r.len).map(p => V(p.x, p.y, p.z)));
       const m = new TH.Mesh(new TH.TubeGeometry(curve, r.len, .15, 8), railMat); m.castShadow = true; scene.add(m);
-      for (let i = 7; i < r.len; i += 9) { const p = r.at(i), c = new TH.Mesh(new TH.CylinderGeometry(.09, .16, p.y + 3, 6), cream); c.position.set(p.x, (p.y - 3) / 2 - .1, p.z); c.castShadow = true; scene.add(c); }
+      for (const p of r.posts) { const c = new TH.Mesh(new TH.CylinderGeometry(.09, .16, p.y + 3, 6), cream); c.position.set(p.x, (p.y - 3) / 2 - .1, p.z); c.castShadow = true; scene.add(c); }
       const a = r.at(0), hd = a.h;                  // ring marking the way on
       const ring = new TH.Mesh(new TH.TorusGeometry(1.9, .13, 8, 28), railMat); ring.position.set(a.x, a.y + 1.3, a.z); ring.rotation.y = -hd + Math.PI / 2; scene.add(ring);
     }

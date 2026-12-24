@@ -199,7 +199,7 @@
       const cp = [];
       if (rd.line) {
         const A = T.pos(at(rd.a[0], rd.a[1]), rd.a[2]), B = T.pos(at(rd.b[0], rd.b[1]), rd.b[2]);
-        for (const [f, up] of [[0, .15], [.09, 1.4], [.3, rd.rise * .85], [.5, rd.rise], [.72, rd.rise * .85], [1, 1.5]]) cp.push({ x: lerp(A.x, B.x, f), y: lerp(A.y, B.y, f) + up, z: lerp(A.z, B.z, f) });
+        for (const [f, up] of [[0, .15], [.09, rd.over ? 2.3 : 1.4], [.3, rd.rise * .85], [.5, rd.rise], [.72, rd.rise * .85], [1, rd.over ? 2.1 : 1.5]]) cp.push({ x: lerp(A.x, B.x, f), y: lerp(A.y, B.y, f) + up, z: lerp(A.z, B.z, f) });
       } else for (const p of rd.pts) cp.push(T.pos(at(p[0], p[1]), p[2], p[3]));
       const raw = [];
       const cr = (a, b, c, d, t) => 0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
@@ -225,6 +225,10 @@
         const m = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), h: Math.atan2(b.z - a.z, b.x - a.x), slope: (b.y - a.y) / m };
       };
+      // Posts hold it up, except in the middle of the road under a high rail. low: where a kart on the road would hit it, for the CPUs.
+      const spot = p => { const l = T.locate(p.x, p.z), f = T.floor(l); return { s: l.s, d: l.d, h: f == null ? 99 : p.y - f, road: f != null && Math.abs(l.d) < T.halfW(l.s) + 1 }; };
+      rail.posts = []; for (let i = 7; i < rail.len; i += 9) { const p = rail.at(i), q = spot(p); if (q.h < 1.3 || !(Math.abs(q.d) < T.halfW(q.s) - 3)) rail.posts.push({ x: p.x, y: p.y, z: p.z, s: q.s, d: q.d, road: q.road }); }
+      rail.low = pts.filter((p, i) => i % 3 === 0).map(spot).filter(q => q.road && q.h < 1.9).concat(rail.posts.filter(q => q.road)).sort((a, b) => T.wrapS(a.s - s0 + 5) - T.wrapS(b.s - s0 + 5));
       return rail;
     });
     return T;

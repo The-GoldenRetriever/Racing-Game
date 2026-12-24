@@ -8,7 +8,7 @@ An original kart racer. Open `index.html` in a browser. There is nothing to inst
 - **Play online:** up to 12 players in a room with a five-letter code. See below.
 - **Garage:** twelve racers and five karts. Pearls you pick up and win unlock the karts.
 - Drifting, grind rails, rideable walls, charge jumps, tricks, slipstreaming and eight items. You can hold two items, and a gold stacked float fills both slots.
-- **Gliders:** blue ramps open one. Steer in the air, hold Space to dive, hold S to stay up longer.
+- **Gliders:** blue ramps open one. Steer in the air, hold S to pull up a little and then float, hold Space to dive.
 - **Short cuts:** two sandy side paths on every track, marked by yellow signs. Sand is very slow, and only a Tailwind or a boost panel carries you through it. Drift, trick and jump boosts do not.
 
 ## Playing online

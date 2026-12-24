@@ -2,7 +2,7 @@
 // messages on. No karts or DOM in here: js/replica.js carries the race itself, js/main.js and js/menu.js show it.
 (function (G) {
   'use strict';
-  const VERSION = 2, MAX = 12, PREFIX = 'tidebreak-gp-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const VERSION = 3, MAX = 12, PREFIX = 'tidebreak-gp-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
   const SILENCE = 12, READY_WAIT = 25, LEAD = 6.2;      // seconds: drop a quiet player, wait for slow loaders, from "everyone is ready" to "Go!"
   // The free public PeerJS service introduces players to each other. To run your own (https://github.com/peers/peerjs-server),
   // put { host, port, path, secure } here. Players must all use the same one.
