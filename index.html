@@ -36,7 +36,7 @@
       <button class="big" data-go="cup">Tidebreak Cup<span>Four tracks, one trophy</span></button>
       <button class="big" data-go="race">Single race<span>Pick a track and go</span></button>
       <button class="big" data-go="online">Play online<span>Up to 12 players, one room code</span></button>
-      <button class="big" data-go="trial">Time trial<span>Medals and your ghost</span></button>
+      <button class="big" data-go="trial">Time trial<span>Medals, ghosts and an online leaderboard</span></button>
       <button data-go="garage">Garage</button><button data-go="settings">Settings</button><button data-go="controls">Controls and items</button>
     </nav>
   </section>
@@ -47,6 +47,14 @@
     <div id="diff" role="group" aria-label="CPU difficulty"></div>
     <p id="sinfo"></p>
     <div class="line"><button id="go" class="main">Start</button><button id="fresh" class="quiet" hidden>New cup</button><button data-go="garage" class="quiet"><span id="who"></span>: change</button></div>
+    <div id="ladder" hidden>
+      <h3 id="ltitle">Online leaderboard</h3>
+      <ol id="lrows"></ol>
+      <p id="lmsg" role="status"></p>
+      <div class="line" id="ljoin"><input id="lname" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Your name" aria-label="Your name on the leaderboard"><button id="lon">Post my times</button></div>
+      <p class="fine" id="lfine">Your name, best times and kart will be public. You can take them down again here.</p>
+      <div class="line" id="lin"><span id="las"></span><button id="loff">Take my times down</button></div>
+    </div>
   </section>
 
   <section class="scr" id="s-online" hidden>
@@ -88,7 +96,7 @@
       <tr><td>W / ↑</td><td>Accelerate</td></tr>
       <tr><td>S / ↓</td><td>Brake, reverse</td></tr>
       <tr><td>A D / ← →</td><td>Steer</td></tr>
-      <tr><td>Space or Shift</td><td><b>Hold while steering</b>: drift, release for a boost<br><b>Hold going straight</b>: charge a jump, steer as you release to lean it. Charging slows you down, so jump to reach something, not for speed<br><b>Tap at a ramp’s lip or just after</b>: trick, boosts on landing</td></tr>
+      <tr><td>Space or Shift</td><td><b>Hold while steering</b>: drift, steer in to tighten or out to go wide, release for a boost<br><b>Hold going straight</b>: charge a jump. Let go once the meter turns green, and steer as you release to lean it. Charging slows you down, so jump to reach something, not for speed<br><b>Tap at a ramp’s lip or just after</b>: trick, boosts on landing</td></tr>
       <tr><td>E or F</td><td>Use item</td></tr>
       <tr><td>Q</td><td>Use it the other way: stones and gulls go backwards, kelp is lobbed forwards</td></tr>
       <tr><td>Items</td><td>You can hold two. The second moves up when the first is used. A stacked gold float fills both</td></tr>
@@ -110,6 +118,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/peerjs.min.js"></script>
+<script src="vendor/noble-secp256k1.js"></script>
 <script src="js/tracks.js"></script>
 <script src="js/track.js"></script>
 <script src="js/physics.js"></script>
@@ -118,6 +127,7 @@
 <script src="js/themes.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/net.js"></script>
+<script src="js/ladder.js"></script>
 <script src="js/replica.js"></script>
 <script src="js/world.js"></script>
 <script src="js/karts.js"></script>

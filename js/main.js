@@ -19,6 +19,8 @@
     del(k) { try { localStorage.removeItem('tidebreak.' + k); } catch (e) { /* private mode */ } },
   };
   const prog = G.Progress.create(storage), save = prog.d;
+  // A CPU can drive in the developer modes, so those never post. ?board=test uses a separate board whose times vanish after an hour.
+  const ladder = G.Ladder.create({ storage, test: Q.get('board') === 'test', locked: (DEMO || TEST) && Q.get('board') !== 'test', name: () => save.name, runs: () => G.TrackDefs.map(t => t.id).filter(id => save.rec[id].tt).map(id => { const g = prog.ghost(id) || {}; return { track: id, time: save.rec[id].tt, ri: g.racer == null ? save.racer : g.racer, body: g.body || save.body }; }) });
   // mode: menu, load, intro, count, race, done, podium. kind: race, cup, trial, online.
   let items = null, mode = 'menu', kind = 'race', field = [], karts = [], models = [], ais = [], me = null, raceT = 0, countT = 0, introT = 0, gasT = 0, acc = 0, time = 0, paused = false, lastPlace = 0, lapStart = 0, bestLap = 0, hintT = 0, seen = {}, doneT = 0, menu = null;
   let rec = null, ghost = null, podium = null, confT = 0;
@@ -101,8 +103,8 @@
   // ---- Simulation
   const HINTS = {
     item: [() => me.item && !(me.itemRoll > 0), 'Press E to use your item, or Q to send it the other way'],
-    drift: [() => me.loc.s > T.segs[0].length * .45 && me.loc.s < T.segs[0].length * .98, 'Hold Space while steering to drift. Release when the sparks change colour'],
-    wall: [() => T.walls.some(q => me.loc.s > q.s0 - 45 && me.loc.s < q.s0 + 5), 'Hold Space, then release while steering into the tall wall to ride it'],
+    drift: [() => me.loc.s > T.segs[0].length * .45 && me.loc.s < T.segs[0].length * .98, 'Hold Space while steering to drift. Steer in to tighten it, out to go wide, and release when the sparks change colour'],
+    wall: [() => T.walls.some(q => me.loc.s > q.s0 - 45 && me.loc.s < q.s0 + 5), 'Hold Space until the meter turns green, then release while steering into the tall wall to ride it'],
     rail: [() => T.rails.some(r => me.loc.s > r.s0 - 60 && me.loc.s < r.s0), 'Drive through the orange ring to grind. Tap Space at the end to cash in the sparks'],
     glide: [() => me.glide || (me.loc.s > T.gap.s0 - 60 && me.loc.s < T.gap.s0), 'Steer while you glide. Hold Space to dive, or S to stay up longer'],
     cut: [() => T.cuts.some(c => me.loc.s > c.sa - 60 && me.loc.s < c.sa), 'Short cut on the side: you need a Tailwind to get through the sand'],
@@ -146,14 +148,21 @@
     $('rtitle').textContent = title; $('rtable').replaceChildren(...rows); $('rnotes').replaceChildren(...notes.filter(Boolean).map(n => { const li = document.createElement('li'); li.textContent = n; return li; }));
     $('results').classList.remove('side'); $('again').textContent = next[0]; $('again').onclick = next[1]; $('back').textContent = quiet[0]; $('back').onclick = quiet[1]; $('again').disabled = false; $('results').hidden = false; $('hud').hidden = true; setTimeout(() => $('again').focus(), 700);
   }
+  // After a new time trial record: put it on the online leaderboard and say where it landed
+  async function share(id) {
+    if (ladder.locked) return; const li = document.createElement('li'); $('rnotes').append(li); if (!ladder.on) { li.textContent = 'You can post your times online from the Time trial menu'; return; }
+    li.textContent = 'Posting to the online leaderboard…'; if (!await ladder.sync()) { li.textContent = 'Could not reach the online leaderboard. The game will try again later'; return; }
+    const b = await ladder.load(id); li.textContent = b.mine ? 'Online leaderboard: ' + b.mine + suf(b.mine) + ' of ' + b.of + (b.more ? '+' : '') : 'Posted to the online leaderboard';
+  }
   function results() {
     if (kind === 'online') return board();
     const id = T.id, r = ranked(), n = r.indexOf(me) + 1;
     if (kind === 'trial') {
       const old = save.rec[id].tt, q = prog.trial(id, me.finished, bestLap); if (q.record) prog.setGhost(id, { t: me.finished, racer: me.entry.ri, body: me.entry.body, p: rec });
       const m = T.def.medals, want = q.medal < 3 ? G.Progress.MEDALS[q.medal + 1] + ' needs ' + fmt(m[2 - q.medal]) : '';
-      return panel(fmt(me.finished), [row(['Best lap', fmt(bestLap)]), row(['Your record', fmt(save.rec[id].tt || me.finished)]), row(['Medal', G.Progress.MEDALS[q.medal]])],
+      panel(fmt(me.finished), [row(['Best lap', fmt(bestLap)]), row(['Your record', fmt(save.rec[id].tt || me.finished)]), row(['Medal', G.Progress.MEDALS[q.medal]])],
         [q.record ? (old ? 'New record, ' + (old - me.finished).toFixed(2) + ' s faster. Your ghost is updated' : 'First record set. Your ghost will race you next time') : '', want, q.bonus ? '+' + q.bonus + ' pearls for the medal' : ''], ['Try again', again], ['Menu', () => toMenu('trial')]);
+      if (q.record) share(id); return;
     }
     const q = prog.race(id, n, me.finished, bestLap, me.pearlSum), got = '+' + q.earned + ' pearls (' + me.pearlSum + ' picked up, ' + (q.earned - me.pearlSum) + ' for your place)';
     if (kind === 'cup') {
@@ -285,6 +294,7 @@
   function hud(dt) {
     const { mx, mz, path, rails: railPaths, cuts } = map2d;
     const m = $('meter').children, tr = P.TUNE.tiers; for (let i = 0; i < 3; i++) m[i].style.setProperty('--f', me.charge > 0 ? clamp((me.charge - (i ? tr[i - 1] : 0)) / (tr[i] - (i ? tr[i - 1] : 0)), 0, 1) : i === 0 && me.jumpCharge > 0 ? me.jumpCharge : 0);
+    $('meter').classList.toggle('low', me.jumpCharge > 0 && me.jumpCharge < P.TUNE.jumpNeed);      // grey until the jump is ready
     slot(dt); hudT -= dt; if (hudT > 0) return; hudT = 0.06;
     const r = ranked(), n = r.indexOf(me) + 1; $('lap').textContent = Math.min(LAPS, Math.max(1, Math.floor(me.dist / T.L) + 1)) + '/' + LAPS; $('time').textContent = fmt(me.finished || raceT); $('kmh').textContent = Math.round(Math.abs(me.speed) * 3.6);
     if (n !== lastPlace) { lastPlace = n; $('place').className = ''; void $('place').offsetWidth; $('place').className = 'bump' + (n === 1 ? ' first' : ''); } $('pnum').textContent = n; $('psuf').textContent = suf(n); $('pcount').textContent = me.pearls;
@@ -323,7 +333,7 @@
 
   // ---- Menu wiring
   G.Snd.vol = { music: save.vol.music, fx: save.vol.fx };
-  menu = G.Menu.create({ prog, LEVELS, fmt, css, preview, startRace, startCup, hostRoom, joinRoom, startOnline, leave, room: () => room, profile: me2, paused: () => paused, showTrack(id) { if (T.id !== id) withLoading(() => { if (mode === 'menu') { loadTrack(id); grid(); snapCam(); } }); } });
+  menu = G.Menu.create({ prog, ladder, LEVELS, fmt, css, preview, startRace, startCup, hostRoom, joinRoom, startOnline, leave, room: () => room, profile: me2, paused: () => paused, showTrack(id) { if (T.id !== id) withLoading(() => { if (mode === 'menu') { loadTrack(id); grid(); snapCam(); } }); } });
   $('resume').onclick = () => { setPause(false); $('resume').blur(); }; $('restart').onclick = again; $('quit').onclick = () => kind === 'online' ? leave() : toMenu(kind); $('intro').onclick = () => { introT = 0; };
 
   // ---- Main loop

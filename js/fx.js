@@ -31,7 +31,7 @@
     if (k.state === 'RAIL' && k.railUp <= .01) for (let i = 0; i < 3; i++) fx.add(k.x + R(.4), k.y, k.z + R(.4), -c * 7 + R(6), 1 + Math.random() * 4, -s * 7 + R(6), i && k.tier ? TIER[k.tier] : i ? 0xffb45a : 0xfff0c0, k.tier ? .24 : .17, .4, { grav: 16 });
     if (k.state === 'WALL' && k.speed > 5) { const hd = k.loc.h, sd = k.wall.side; fx.add(k.x - c, k.y + R(1.2), k.z - s, Math.sin(hd) * sd * 3 + R(3), R(3), -Math.cos(hd) * sd * 3 + R(3), k.tier ? TIER[k.tier] : 0xbff5ea, .28, .4, { a: k.tier ? 1 : .7 }); }
     if (k.glide) for (const e of [-1, 1]) { const sc = Math.cos(k.dir), ss = Math.sin(k.dir); fx.add(k.x - ss * e * 2.2 - sc * .8, k.y + 3.1, k.z + sc * e * 2.2 - ss * .8, -sc * 2, 0, -ss * 2, 0xfbfdff, .16, .45, { a: .55 }); }
-    if (k.jumpCharge > .2) { const a = Math.random() * 6.3; fx.add(k.x + Math.cos(a) * 1.5, k.y + .1, k.z + Math.sin(a) * 1.5, c * k.speed - Math.cos(a) * 3, 1.5, s * k.speed - Math.sin(a) * 3, k.jumpCharge >= 1 ? 0xffd45e : 0x9fe8ff, .2, .3, {}); }
+    if (k.jumpCharge >= G.Phys.TUNE.jumpNeed) { const a = Math.random() * 6.3; fx.add(k.x + Math.cos(a) * 1.5, k.y + .1, k.z + Math.sin(a) * 1.5, c * k.speed - Math.cos(a) * 3, 1.5, s * k.speed - Math.sin(a) * 3, k.jumpCharge >= 1 ? 0xffd45e : 0x9fe8ff, .2, .3, {}); }
   }
   function burst(fx, k, hex, n, v) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3; fx.add(k.x, k.y + .4, k.z, Math.cos(k.dir) * k.speed * .8 + Math.cos(a) * v, 1 + Math.random() * v * .7, Math.sin(k.dir) * k.speed * .8 + Math.sin(a) * v, hex, .28, .5, { grav: 9 }); } }
 

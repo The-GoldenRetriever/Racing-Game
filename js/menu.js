@@ -21,7 +21,26 @@
     const thumbs = {}; for (const q of G.TrackDefs) thumbs[q.id] = thumb(q);
 
     const HEAD = { race: ['Single race', 'Three laps, eleven rivals.'], cup: ['Tidebreak Cup', 'Four races. Points carry over, and the top three win a trophy.'], trial: ['Time trial', 'Three laps alone with three Tailwinds. Spend them on the short cuts. Beat the medals, then your own ghost.'] };
+    // Online leaderboard, under the tracks on the time trial screen
+    const LD = ctx.ladder, boards = {}, SHOW = 10; let lnote = '';
+    const timeRow = (r, n) => { const li = el('li', r.me ? 'me' : ''), i = el('i'); i.style.background = hex(P.RACERS[r.ri].col); i.title = P.RACERS[r.ri].name + ' in the ' + P.BODIES.find(b => b.id === r.body).name; li.append(el('em', '', n), i, el('b', '', r.name), el('span', '', fmt(r.time))); return li; };
+    function ladderScr() {
+      const b = boards[d.track], rows = b ? b.rows.slice(0, SHOW).map((r, i) => timeRow(r, i + 1)) : []; if (b && b.mine > SHOW) rows.push(timeRow(b.rows[b.mine - 1], b.mine)); $('lrows').replaceChildren(...rows);
+      $('ltitle').textContent = 'Online leaderboard' + (b && b.of ? ': ' + b.of + (b.more ? '+' : '') + (b.of === 1 ? ' player' : ' players') : '');
+      $('lmsg').textContent = lnote || (!b || (b.busy && !b.of) ? 'Loading times…' : !b.up ? 'Could not reach the leaderboard. Check your internet connection' : !b.of ? 'No times here yet. Be the first' : '');
+      $('ljoin').hidden = $('lfine').hidden = LD.on || LD.locked; $('lin').hidden = !LD.on; $('las').textContent = 'Posting as ' + (d.name || 'Player'); if (document.activeElement !== $('lname')) $('lname').value = d.name;
+    }
+    function loadBoard(fresh) {
+      const id = d.track, b = boards[id]; if (!fresh) lnote = ''; ladderScr(); if (!fresh && b && (b.busy || performance.now() - b.t < 20000)) return; const t = performance.now(), n = (b && b.n || 0) + 1; boards[id] = Object.assign({ rows: [], of: 0, mine: 0, up: 0 }, b, { busy: true, t, n });
+      LD.load(id, q => { const c = boards[id]; if (c.n !== n || (q.busy && c.of > q.of)) return; boards[id] = Object.assign(q, { t, n }); if (screen === 'trial' && d.track === id) ladderScr(); });
+    }
+    const ltell = m => { lnote = m; ladderScr(); };
+    $('lname').oninput = () => { d.name = G.Net.clean($('lname').value); prog.save(); }; $('lname').onkeydown = e => { if (e.code === 'Enter') $('lon').click(); };
+    $('lon').onclick = async () => { ui(); if (!d.name) { ltell('Type a name first'); $('lname').focus(); return; } const p = LD.join(); ltell('Posting your times…'); $('loff').focus(); const ok = await p; ltell(ok ? '' : 'Could not post just now. The game will try again next time you open this screen'); loadBoard(true); };
+    $('loff').onclick = async () => { ui(); $('loff').disabled = true; ltell('Taking your times down…'); const ok = await LD.leave(); $('loff').disabled = false; ltell(ok ? 'Your times are down' : 'Could not reach the leaderboard, so your times are still up. Try again later'); loadBoard(true); };
+
     function setup() {
+      const trial = screen === 'trial'; $('ladder').hidden = !trial; $('s-setup').classList.toggle('trial', trial); if (trial) loadBoard();
       $('stitle').textContent = HEAD[screen][0]; $('sblurb').textContent = HEAD[screen][1]; $('diff').hidden = screen === 'trial';
       const resume = screen === 'cup' && d.cup && d.cup.race > 0;
       $('tracks').replaceChildren(...G.TrackDefs.map((q, i) => {
@@ -74,7 +93,7 @@
 
     function settings() { $('vmus').value = Math.round(d.vol.music * 100); $('vfx').value = Math.round(d.vol.fx * 100); $('reset').textContent = 'Erase all progress'; sure = false; }
     for (const [id, k] of [['vmus', 'music'], ['vfx', 'fx']]) $(id).oninput = () => { d.vol[k] = $(id).value / 100; G.Snd.start(); G.Snd.setVol(d.vol.music, d.vol.fx); prog.save(); if (k === 'fx') G.Snd.sfx('ui'); };
-    $('reset').onclick = () => { if (!sure) { sure = true; $('reset').textContent = 'Press again to erase trophies, records and unlocks'; return; } prog.reset(); location.reload(); };
+    $('reset').onclick = () => { if (!sure) { sure = true; $('reset').textContent = 'Press again to erase trophies, records' + (LD.on ? ', unlocks and online times' : ' and unlocks'); return; } $('reset').disabled = true; $('reset').textContent = 'Erasing…'; (LD.on ? LD.leave() : Promise.resolve(true)).then(ok => { $('reset').disabled = false; if (!ok) { sure = false; $('reset').textContent = 'Could not take your online times down. Try again'; return; } prog.reset(); location.reload(); }); };
     $('full').onclick = () => { ui(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
     for (const id of G.Items.IDS) { const c = el('canvas'), q = el('div'), b = el('b', '', G.Items.ITEMS[id].name); c.width = c.height = 120; G.ItemFx.icon(c.getContext('2d'), id); q.append(b, '. ' + G.Items.ITEMS[id].tip); $('guide').append(c, q); }
 
@@ -83,6 +102,7 @@
       if (look && name !== 'garage') { look = null; ctx.preview(); }
       if (name === 'room' && !ctx.room()) name = 'online'; if (name === 'garage' && screen !== 'garage') from = screen; if (name === 'room' && screen === 'garage') ctx.room().setMe(ctx.profile()); screen = name; const show = HEAD[name] ? 'setup' : name;
       for (const s of document.querySelectorAll('.scr')) s.hidden = s.id !== 's-' + show; $('back1').hidden = name === 'home';
+      if (name === 'trial' && LD.on) LD.sync();
       if (show === 'setup') setup(); if (name === 'garage') garage(); if (name === 'settings') settings(); if (name === 'online') onlineScr(); if (name === 'room') roomScr(); purse(); $('menu').scrollTop = 0;
       const f = show === 'setup' ? $('go') : name === 'online' ? $(d.name ? ($('ocode').value ? 'ojoin' : 'ohost') : 'oname') : name === 'room' ? $($('rgo').hidden || $('rgo').disabled ? 'rcopy' : 'rgo') : $('s-' + show).querySelector(name === 'garage' ? '[aria-pressed=true]' : 'button'); if (f) f.focus();
     }

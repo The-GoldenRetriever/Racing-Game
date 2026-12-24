@@ -40,5 +40,5 @@
       reset() { for (const id of tracks) { storage.del('ghost.' + id); storage.del('ghost' + LAYOUT + '.' + id); } for (const k of ['save', 'rec.old', 'racer', 'level', 'best']) storage.del(k); },
     };
   }
-  G.Progress = { create, POINTS, MEDALS };
+  G.Progress = { create, LAYOUT, POINTS, MEDALS };
 })(typeof window !== 'undefined' ? window : globalThis);

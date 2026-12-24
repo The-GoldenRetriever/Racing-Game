@@ -8,13 +8,13 @@
     pearl: 0.004,                             // top speed gained per pearl, up to ten
     offroad: 0.36, torpV: 48,
     steerSlow: 2.1, steerFast: 0.82,          // rad/s of turn at a crawl / at top speed
-    driftBase: 0.36, driftIn: 0.48, driftOut: 0.32,   // rad/s of turn in a drift with the wheel straight, what steering in adds, what steering out takes away
-    driftMin: 13, driftAngle: 0.24, driftSlide: 0.05, driftSteer: 9,   // speed needed, how far the kart turns in, sideways slide, how quickly it answers the wheel
+    driftBase: 0.36, driftIn: 0.8, driftOut: 0.5,   // rad/s of turn in a drift with the wheel straight, what steering in adds, what steering out takes away (more than driftBase, so you can run wide)
+    driftMin: 13, driftAngle: 0.24, driftSlide: 0.05, driftSteer: 12,   // speed needed, how far the kart turns in, sideways slide, how quickly it answers the wheel
     tiers: [0.75, 1.75, 3.1], tierBoost: [0.7, 1.3, 2.1],
     boostMul: 1.29, boostAccel: 62,
     soft: { drift1: 1.13, drift2: 1.15, drift3: 1.17, trick: 1.13, jump: 1.09 },   // the boosts you make yourself are gentler
     sure: { pad: 1, tail: 1 },                // the only boosts that hold their speed offroad
-    g: 26, hopV: 3.5, jumpMin: 5.2, jumpMax: 10.8, jumpTime: 0.75,
+    g: 26, hopV: 3.5, jumpMin: 5.2, jumpMax: 10.8, jumpTime: 0.75, jumpNeed: 0.5,   // jumpTime: seconds to a full charge; jumpNeed: share of it you must reach, or letting go does nothing
     jumpBoost: 0.45, chargeSlow: 0.17, chargeDrag: 6, chargeSteer: 0.45, chargeLock: 0.28,   // best landing boost (s), speed lost and how fast while charging, steering while charging, when a charge commits
     trickBoost: 0.85, trickEarly: 0.3,        // ramp trick boost, and how early (s) the press may come
     railCharge: 1.3, wallCharge: 1.7,         // spark build-up compared with a neutral drift
@@ -254,9 +254,9 @@
         } else if (inp.drift) {
           if (Math.abs(inp.steer) > 0.4 && k.speed > TUNE.driftMin && k.jumpCharge < TUNE.chargeLock) { k.driftDir = Math.sign(inp.steer); k.charge = 0; k.tier = 0; k.jumpCharge = -1; emit(k, 'drift'); }
           else k.jumpCharge = Math.min(1, Math.max(0, k.jumpCharge) + dt / TUNE.jumpTime);
-        } else if (release && k.jumpCharge > 0.2) {
+        } else if (release && k.jumpCharge >= TUNE.jumpNeed) {
           const c = k.jumpCharge; launch(k, lerp(TUNE.jumpMin, TUNE.jumpMax, c), 'charge'); emit(k, 'jump');
-          k.jumpPay = TUNE.jumpBoost * clamp((c - 0.35) / 0.65, 0, 1); if (c > 0.6) k.spin = 1;
+          k.jumpPay = TUNE.jumpBoost * clamp((c - TUNE.jumpNeed) / (1 - TUNE.jumpNeed), 0, 1); if (c > 0.6) k.spin = 1;
           k.px -= Math.sin(k.dir) * inp.steer * 7; k.pz += Math.cos(k.dir) * inp.steer * 7; k.dir += inp.steer * 0.12;   // lean the jump
         } else k.jumpCharge = -1;
       } else {
@@ -274,7 +274,7 @@
         const rate = lerp(TUNE.steerSlow, TUNE.steerFast, clamp(v / TUNE.vmax, 0, 1)) * k.racer.hn;
         k.dir += k.steer * rate * sf * Math.sign(k.speed || 1) * dt * (k.glide ? TUNE.glideTurn : k.state === 'AIR' && !k.hop ? 0.6 : k.jumpCharge > TUNE.chargeLock ? TUNE.chargeSteer : 1);
       }
-      const slipTo = k.driftDir ? k.driftDir * (TUNE.driftAngle + 0.09 * k.steer * k.driftDir) : k.steer * 0.07 * sf;
+      const slipTo = k.driftDir ? k.driftDir * (TUNE.driftAngle + 0.16 * k.steer * k.driftDir) : k.steer * 0.07 * sf;
       k.slip += (slipTo - k.slip) * (1 - Math.exp(-(k.driftDir ? 8 : 10) * dt));
 
       if (k.state === 'GROUND') {
